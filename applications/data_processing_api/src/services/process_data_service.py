@@ -3608,7 +3608,7 @@ class ProcessDataService:
             raise
 
     @staticmethod
-    def generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_with_spark(
+    def generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_with_spark(
         spark: SparkSession,
         output_dir: str,
         behavior_types_to_generate_dataset: Optional[List[str]] = None,
@@ -3637,7 +3637,7 @@ class ProcessDataService:
             ImageDraw = None
 
         logger.info(
-            "start generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_with_spark (max_rows=%s, batch_rows=%s, max_retries=%s)",
+            "start generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_with_spark (max_rows=%s, batch_rows=%s, max_retries=%s)",
             max_rows_per_behavior, batch_rows, max_retries_on_iterator_failure
         )
 

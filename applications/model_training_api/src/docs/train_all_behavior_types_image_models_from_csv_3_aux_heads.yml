@@ -18,7 +18,7 @@ parameters:
       properties:
         epochs:
           type: integer
-          example: 17
+          example: 12
         per_label_n:
           type: integer
           example: 100

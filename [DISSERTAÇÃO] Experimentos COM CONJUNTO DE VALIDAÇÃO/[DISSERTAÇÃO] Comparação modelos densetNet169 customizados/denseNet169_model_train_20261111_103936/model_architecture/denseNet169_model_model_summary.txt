@@ -1,0 +1,83 @@
+Model: "denseNet169_model_full"
+__________________________________________________________________________________________________
+ Layer (type)                Output Shape                 Param #   Connected to                  
+==================================================================================================
+ sog_cog_matrix_input (Inpu  [(None, 256, 256, 1)]        0         []                            
+ tLayer)                                                                                          
+                                                                                                  
+ sog_cog_conv1 (Conv2D)      (None, 256, 256, 32)         320       ['sog_cog_matrix_input[0][0]']
+                                                                                                  
+ sog_cog_pool1 (MaxPooling2  (None, 128, 128, 32)         0         ['sog_cog_conv1[0][0]']       
+ D)                                                                                               
+                                                                                                  
+ sog_cog_conv2 (Conv2D)      (None, 128, 128, 64)         18496     ['sog_cog_pool1[0][0]']       
+                                                                                                  
+ sog_cog_pool2 (MaxPooling2  (None, 64, 64, 64)           0         ['sog_cog_conv2[0][0]']       
+ D)                                                                                               
+                                                                                                  
+ image_input (InputLayer)    [(None, 120, 120, 3)]        0         []                            
+                                                                                                  
+ sog_cog_conv3 (Conv2D)      (None, 64, 64, 128)          73856     ['sog_cog_pool2[0][0]']       
+                                                                                                  
+ timestamp_input (InputLaye  [(None, 256)]                0         []                            
+ r)                                                                                               
+                                                                                                  
+ model_preprocess (Lambda)   (None, 120, 120, 3)          0         ['image_input[0][0]']         
+                                                                                                  
+ sog_cog_pool3 (MaxPooling2  (None, 32, 32, 128)          0         ['sog_cog_conv3[0][0]']       
+ D)                                                                                               
+                                                                                                  
+ timestamp_reshape (Reshape  (None, 256, 1)               0         ['timestamp_input[0][0]']     
+ )                                                                                                
+                                                                                                  
+ densenet169 (Functional)    (None, 3, 3, 1664)           1264288   ['model_preprocess[0][0]']    
+                                                          0                                       
+                                                                                                  
+ sog_cog_conv4 (Conv2D)      (None, 32, 32, 256)          295168    ['sog_cog_pool3[0][0]']       
+                                                                                                  
+ timestamp_conv1 (Conv1D)    (None, 256, 32)              128       ['timestamp_reshape[0][0]']   
+                                                                                                  
+ denseNet169_model_backbone  (None, 1664)                 0         ['densenet169[1][0]']         
+ _gap (GlobalAveragePooling                                                                       
+ 2D)                                                                                              
+                                                                                                  
+ sog_cog_gap (GlobalAverage  (None, 256)                  0         ['sog_cog_conv4[0][0]']       
+ Pooling2D)                                                                                       
+                                                                                                  
+ timestamp_gap (GlobalAvera  (None, 32)                   0         ['timestamp_conv1[0][0]']     
+ gePooling1D)                                                                                     
+                                                                                                  
+ head_dense1 (Dense)         (None, 256)                  426240    ['denseNet169_model_backbone_g
+                                                                    ap[0][0]']                    
+                                                                                                  
+ sog_cog_dense (Dense)       (None, 256)                  65792     ['sog_cog_gap[0][0]']         
+                                                                                                  
+ timestamp_dense (Dense)     (None, 128)                  4224      ['timestamp_gap[0][0]']       
+                                                                                                  
+ head_drop1 (Dropout)        (None, 256)                  0         ['head_dense1[0][0]']         
+                                                                                                  
+ sog_cog_drop (Dropout)      (None, 256)                  0         ['sog_cog_dense[0][0]']       
+                                                                                                  
+ timestamp_drop (Dropout)    (None, 128)                  0         ['timestamp_dense[0][0]']     
+                                                                                                  
+ head_dense2 (Dense)         (None, 64)                   16448     ['head_drop1[0][0]']          
+                                                                                                  
+ sog_cog_dense2 (Dense)      (None, 64)                   16448     ['sog_cog_drop[0][0]']        
+                                                                                                  
+ timestamp_dense2 (Dense)    (None, 64)                   8256      ['timestamp_drop[0][0]']      
+                                                                                                  
+ head_concat (Concatenate)   (None, 192)                  0         ['head_dense2[0][0]',         
+                                                                     'sog_cog_dense2[0][0]',      
+                                                                     'timestamp_dense2[0][0]']    
+                                                                                                  
+ head_dense3 (Dense)         (None, 192)                  37056     ['head_concat[0][0]']         
+                                                                                                  
+ head_drop3 (Dropout)        (None, 192)                  0         ['head_dense3[0][0]']         
+                                                                                                  
+ predictions (Dense)         (None, 4)                    772       ['head_drop3[0][0]']          
+                                                                                                  
+==================================================================================================
+Total params: 13606084 (51.90 MB)
+Trainable params: 13447684 (51.30 MB)
+Non-trainable params: 158400 (618.75 KB)
+__________________________________________________________________________________________________

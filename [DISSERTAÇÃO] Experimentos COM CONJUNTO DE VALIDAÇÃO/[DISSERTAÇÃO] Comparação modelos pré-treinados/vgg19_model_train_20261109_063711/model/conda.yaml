@@ -1,0 +1,22 @@
+channels:
+- conda-forge
+dependencies:
+- python=3.11.0
+- pip<=26.3
+- pip:
+  - mlflow==2.14.2
+  - backports-tarfile==1.2.0
+  - cloudpickle==3.1.2
+  - jaraco-context==6.1.0
+  - jaraco-functools==4.4.0
+  - jaraco-text==4.0.0
+  - more-itertools==10.8.0
+  - numpy==1.24.3
+  - packaging==24.2
+  - pandas==2.3.3
+  - protobuf==4.25.9
+  - pydot==4.0.1
+  - requests==2.34.2
+  - scipy==1.15.3
+  - tensorflow==2.13.1
+name: mlflow-env

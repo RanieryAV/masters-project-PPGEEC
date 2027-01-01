@@ -893,9 +893,9 @@ def generate_image_trajectory_dataset_for_all_behavior_types():
         traceback_str = traceback.format_exc()
         return jsonify({"status": "error", "message": str(e), "traceback": traceback_str}), 500
     
-@swag_from(path.join(path.dirname(__file__), '../docs/generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events.yml'))
+@swag_from(path.join(path.dirname(__file__), '../docs/generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events.yml'))
 @preprocess_data_bp.route('/generate-csv-image-trajectory-and-cog-sog-timestamp-arrays-dataset-for-transshipment-events', methods=['POST'])
-def generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events():
+def generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events():
     """
     Generates a CSV dataset containing image trajectory arrays and corresponding COG/SOG/timestamp arrays for transshipment events.
     The dataset is created using Spark and saved as a CSV file in the specified output directory.
@@ -924,7 +924,7 @@ def generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_trans
 
         output_dir = os.path.join(base_output_dir, f"csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_{max_rows_per_behavior}_rows_per_class")
 
-        ProcessDataService.generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_with_spark(
+        ProcessDataService.generate_csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_with_spark(
             spark=spark,
             output_dir=output_dir,
             behavior_types_to_generate_dataset=behavior_types_to_generate_dataset,

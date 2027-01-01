@@ -1,0 +1,38 @@
+artifact_path: model
+flavors:
+  python_function:
+    artifacts:
+      input_keys_file:
+        path: artifacts/input_keys.json
+        uri: /tmp/mobileNetV3Large_model_mlflow_model_pt_g62sq/input_keys.json
+      saved_model_dir:
+        path: artifacts/model
+        uri: /tmp/mobileNetV3Large_model_mlflow_model_pt_g62sq/data/model
+    cloudpickle_version: 3.1.2
+    code: null
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.11.0
+    streamable: false
+mlflow_version: 2.14.2
+model_size_bytes: 49146151
+model_uuid: 02018e270b2b41068ec0b633f17d2c68
+run_id: 10b997ff74de4c7881d985b2f81a4ad4
+saved_input_example_info:
+  artifact_path: input_example.json
+  format: tf-serving
+  type: ndarray
+signature:
+  inputs: '[{"name": "image_input", "type": "tensor", "tensor-spec": {"dtype": "float32",
+    "shape": [-1, 120, 120, 3]}}, {"name": "aux_sog_array", "type": "tensor", "tensor-spec":
+    {"dtype": "float32", "shape": [-1, 1024]}}, {"name": "aux_cog_array", "type":
+    "tensor", "tensor-spec": {"dtype": "float32", "shape": [-1, 1024]}}, {"name":
+    "aux_timestamp_array", "type": "tensor", "tensor-spec": {"dtype": "float32", "shape":
+    [-1, 1024]}}]'
+  outputs: '[{"name": "predictions/Softmax", "type": "tensor", "tensor-spec": {"dtype":
+    "float32", "shape": [-1, 4]}}]'
+  params: null
+utc_time_created: '2026-11-08 20:14:45.492380'

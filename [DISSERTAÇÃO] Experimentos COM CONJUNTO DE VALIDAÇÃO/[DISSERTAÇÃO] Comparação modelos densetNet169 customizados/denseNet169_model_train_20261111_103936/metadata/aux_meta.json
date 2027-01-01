@@ -1,0 +1,1 @@
+{"aux_max": {"sog_array": 49.68596856417018, "cog_array": 359.97464019098095, "timestamp_array": 86399.0}, "aux_col_lengths": {"sog_array": 256, "cog_array": 256, "timestamp_array": 256}, "aux_columns": ["sog_array", "cog_array", "timestamp_array"], "sog_cog_side": 256}

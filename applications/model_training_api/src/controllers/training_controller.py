@@ -454,11 +454,11 @@ def train_all_behavior_types_image_models_from_csv_controller_3_aux_heads():
 
         # Only allow these user-settable parameters
         if per_label_n <= 100:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_100_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_100_rows_per_class")
         elif per_label_n > 100 and per_label_n <= 200:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_200_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_200_rows_per_class")
         elif per_label_n > 200 and per_label_n <= 320:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_320_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_320_rows_per_class")
 
         # If you want to restrict allowed labels you can pass them here; by default TrainModelService will use the full set
         with current_app.app_context():
@@ -499,11 +499,11 @@ def train_all_behavior_types_image_models_from_csv_controller_2_aux_heads():
 
         # Only allow these user-settable parameters
         if per_label_n <= 100:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_100_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_100_rows_per_class")
         elif per_label_n > 100 and per_label_n <= 200:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_200_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_200_rows_per_class")
         elif per_label_n > 200 and per_label_n <= 320:
-            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_transshipment_events_320_rows_per_class")
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_320_rows_per_class")
 
         # If you want to restrict allowed labels you can pass them here; by default TrainModelService will use the full set
         with current_app.app_context():

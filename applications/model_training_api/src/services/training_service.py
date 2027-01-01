@@ -2032,13 +2032,13 @@ Notes:
         # Plot confusion matrix on ax
         im = ax.imshow(cm_arr, interpolation="nearest", cmap=_plt.cm.Blues)
         cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-        cbar.ax.set_ylabel("Quantidade de amostras", rotation=-90, va="bottom")
+        cbar.ax.set_ylabel("Quantidade de amostras (conjunto de teste)", rotation=-90, va="bottom")
 
         # hide matrix yticklabels (we'll show class names in the left column)
         ax.set(xticks=list(range(n_cols)), yticks=list(range(n_rows)),
             xticklabels=display_labels[:n_cols], yticklabels=[''] * n_rows,
-            ylabel="Rótulo Verdadeiro", xlabel="Rótulo Predito pelo Modelo",#"True label" "Predicted label"
-            title="Matriz de Confusão (conjunto de teste)")
+            ylabel="Rótulo Verdadeiro", xlabel="Rótulo Predito pelo Modelo")#"True label" "Predicted label"
+            #title="Matriz de Confusão (conjunto de teste)")
         _plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
 
         # place ylabel slightly inside the matrix so it doesn't collide with left column
@@ -6124,6 +6124,7 @@ Notes:
         allowed_labels: list = None,
         per_label_n: int = 100,
         test_size: float = 0.2,
+        val_size: float = 0.1,  # Adicionado o parâmetro de validação
         random_state: float = 42,
         img_size: tuple = (120, 120),
         epochs: int = 12,
@@ -6155,8 +6156,10 @@ Notes:
         import time as _time
         import os as _os
         import random as _random
+        import numpy as np
+        from sklearn.model_selection import StratifiedShuffleSplit
+        from sklearn.preprocessing import LabelEncoder
 
-        
         # --- early GPU setup ---
         gpu_available = False
         try:
@@ -6412,13 +6415,32 @@ Notes:
         logger and logger.info("Final classes: %s", list(le.classes_))
         logger and logger.info("Total chosen samples: %d", len(y_int_all))
 
-        sss = StratifiedShuffleSplit(n_splits=1, test_size=test_size, random_state=int(random_state))
+        # --- Lógica de Split em Cadeia para Extrair Validation Set Perfeitamente Estratificado ---
+        sss_test = StratifiedShuffleSplit(n_splits=1, test_size=test_size, random_state=int(random_state))
         indices = np.arange(len(chosen_global_indices))
-        train_sub_idx, test_sub_idx = next(sss.split(indices, y_int_all))
+        
+        # Split 1: Isola o Teste (test_size = 20%)
+        train_val_sub_idx, test_sub_idx = next(sss_test.split(indices, y_int_all))
+        
+        # O conjunto `train_val` representa 80% do total. Para tirar exatos 10% (val_size) do total a partir 
+        # desses 80%, dividimos val_size por (1.0 - test_size)
+        val_fraction_of_train_val = val_size / (1.0 - test_size)
+        
+        # Split 2: Divide o restante entre Treino (70%) e Validação (10%)
+        sss_val = StratifiedShuffleSplit(n_splits=1, test_size=val_fraction_of_train_val, random_state=int(random_state))
+        y_int_train_val = y_int_all[train_val_sub_idx]
+        train_sub_sub_idx, val_sub_sub_idx = next(sss_val.split(train_val_sub_idx, y_int_train_val))
+        
+        # Mapeia de volta para os índices relativos globais extraídos na amostragem original
+        train_sub_idx = train_val_sub_idx[train_sub_sub_idx]
+        val_sub_idx = train_val_sub_idx[val_sub_sub_idx]
+        
         train_global_idx = set(int(chosen_global_indices[i]) for i in train_sub_idx)
+        val_global_idx = set(int(chosen_global_indices[i]) for i in val_sub_idx)
         test_global_idx = set(int(chosen_global_indices[i]) for i in test_sub_idx)
 
-        logger and logger.info("Train samples: %d, Test samples: %d", len(train_sub_idx), len(test_sub_idx))
+        logger and logger.info("Train samples: %d, Val samples: %d, Test samples: %d", 
+                               len(train_sub_idx), len(val_sub_idx), len(test_sub_idx))
 
         # build index -> label int mapping
         global_to_pos = {int(v): i for i, v in enumerate(chosen_global_indices)}
@@ -6457,7 +6479,9 @@ Notes:
             del global_to_pos
             del y_int_all
             del indices
+            del train_val_sub_idx
             del train_sub_idx
+            del val_sub_idx
             del test_sub_idx
         except Exception:
             pass
@@ -6516,6 +6540,7 @@ Notes:
                     integration_mode,
                 )
 
+        # Instanciação dos Três Datasets Perfeitamente Isolados
         train_ds, train_prefetched_to_device = TrainModelService._build_tf_dataset_from_matrix_column_streaming(
             csv_files=csv_files,
             index_set=train_global_idx,
@@ -6528,6 +6553,21 @@ Notes:
             tf_preprocess_fn=tf_preprocess_fn,
             batch_size=batch_size,
             shuffle=True,
+            use_aux_inputs=use_aux_inputs,
+        )
+        
+        val_ds, val_prefetched_to_device = TrainModelService._build_tf_dataset_from_matrix_column_streaming(
+            csv_files=csv_files,
+            index_set=val_global_idx,
+            label_to_int=index_to_labelint,
+            aux_columns=aux_columns,
+            aux_col_lengths=aux_col_lengths,
+            aux_max=aux_max,
+            img_size=img_size,
+            preprocess_fn=None,
+            tf_preprocess_fn=tf_preprocess_fn,
+            batch_size=batch_size,
+            shuffle=False,
             use_aux_inputs=use_aux_inputs,
         )
 
@@ -6547,6 +6587,7 @@ Notes:
         )
 
         train_processed_csv_path = None
+        val_processed_csv_path = None
         test_processed_csv_path = None
 
         if save_processed_dataset_csv:
@@ -6554,15 +6595,19 @@ Notes:
             os.makedirs(metadata_dir, exist_ok=True)
 
             train_processed_csv_path = os.path.join(metadata_dir, "train_processed_dataset.csv")
+            val_processed_csv_path = os.path.join(metadata_dir, "val_processed_dataset.csv")
             test_processed_csv_path = os.path.join(metadata_dir, "test_processed_dataset.csv")
 
             train_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, train_ds, train_processed_csv_path)
+            val_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, val_ds, val_processed_csv_path)
             test_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, test_ds, test_processed_csv_path)
 
             logger and logger.info(
-                "Exported processed datasets to CSV: train=%s rows -> %s | test=%s rows -> %s",
+                "Exported processed datasets to CSV: train=%s rows -> %s | val=%s rows -> %s | test=%s rows -> %s",
                 train_written,
                 train_processed_csv_path,
+                val_written,
+                val_processed_csv_path,
                 test_written,
                 test_processed_csv_path,
             )
@@ -6906,6 +6951,8 @@ Notes:
                     if save_processed_dataset_csv:
                         if train_processed_csv_path and os.path.exists(train_processed_csv_path):
                             mlflow.log_artifact(train_processed_csv_path, artifact_path="metadata")
+                        if val_processed_csv_path and os.path.exists(val_processed_csv_path):
+                            mlflow.log_artifact(val_processed_csv_path, artifact_path="metadata")
                         if test_processed_csv_path and os.path.exists(test_processed_csv_path):
                             mlflow.log_artifact(test_processed_csv_path, artifact_path="metadata")
 
@@ -6919,10 +6966,11 @@ Notes:
                             "Starting phase 1 WARMUP training (head-only) for model %s (warmup_epochs=%d)",
                             model_key, warmup_epochs
                         )
+                        # ALTERAÇÃO: validação sendo feita exclusivamente em val_ds
                         history_phase1 = model.fit(
                             train_ds,
                             epochs=int(warmup_epochs),
-                            validation_data=test_ds,
+                            validation_data=val_ds,
                             callbacks=cb,
                             verbose=1,
                         )
@@ -6996,10 +7044,11 @@ Notes:
                                 "Starting phase 2 FINE-TUNING training (all layers trainable) for model %s (epochs=%d)",
                                 model_key, epochs
                             )
+                            # ALTERAÇÃO: validação sendo feita exclusivamente em val_ds
                             history_phase2 = model.fit(
                                 train_ds,
                                 epochs=int(epochs),
-                                validation_data=test_ds,
+                                validation_data=val_ds,
                                 callbacks=cb,
                                 verbose=1,
                             )
@@ -7123,7 +7172,8 @@ Notes:
                             # log start of manual epoch
                             logger and logger.info("Manual loop: warmup epoch %d/%d", epoch_idx + 1, warmup_epochs)
                             tr_loss, tr_acc, tr_steps = _run_epoch_manual(train_ds, training=True)
-                            val_loss, val_acc, val_steps = _run_epoch_manual(test_ds, training=False)
+                            # ALTERAÇÃO: Utilizando val_ds no modo manual
+                            val_loss, val_acc, val_steps = _run_epoch_manual(val_ds, training=False)
                             history_phase1["loss"].append(tr_loss)
                             history_phase1["sparse_categorical_accuracy"].append(tr_acc)
                             history_phase1["val_loss"].append(val_loss)
@@ -7191,7 +7241,8 @@ Notes:
                         for epoch_idx in range(int(epochs)):
                             logger and logger.info("Manual loop: fine-tune epoch %d/%d", epoch_idx + 1, epochs)
                             tr_loss, tr_acc, tr_steps = _run_epoch_manual(train_ds, training=True)
-                            val_loss, val_acc, val_steps = _run_epoch_manual(test_ds, training=False)
+                            # ALTERAÇÃO: Utilizando val_ds no modo manual
+                            val_loss, val_acc, val_steps = _run_epoch_manual(val_ds, training=False)
                             history_phase2["loss"].append(tr_loss)
                             history_phase2["sparse_categorical_accuracy"].append(tr_acc)
                             history_phase2["val_loss"].append(val_loss)
@@ -7239,6 +7290,7 @@ Notes:
                             history = {}
 
                     # Evaluate/test and package results (attempt safe evaluation)
+                    # AQUI O `test_ds` É FINALMENTE CHAMADO PARA TESTAR O MODELO VERDADEIRAMENTE AS CEGAS
                     try:
                         eval_res = model.evaluate(test_ds, verbose=1)
                     except Exception:
@@ -7972,6 +8024,7 @@ Notes:
         allowed_labels: list = None,
         per_label_n: int = 100,
         test_size: float = 0.2,
+        val_size: float = 0.1,
         random_state: float = 42,
         img_size: tuple = (120, 120),
         epochs: int = 12,
@@ -7989,7 +8042,7 @@ Notes:
         save_processed_dataset_csv: bool = True,
     ):
         """
-        2-aux-head training pipeline.
+        2-aux-head training pipeline with strict Train/Val/Test 3-way split.
 
         It follows the working 3-aux-head trainer as closely as possible, but replaces
         the separate sog_array/cog_array heads with a single 2D sog-cog matrix branch.
@@ -8308,13 +8361,33 @@ Notes:
         logger and logger.info("Final classes: %s", list(le.classes_))
         logger and logger.info("Total chosen samples: %d", len(y_int_all))
 
-        sss = StratifiedShuffleSplit(n_splits=1, test_size=test_size, random_state=int(random_state))
+        # ---------------------------------------------------------------------
+        # STRICT 3-WAY STRATIFIED SPLIT (Train/Val/Test)
+        # ---------------------------------------------------------------------
         indices = np.arange(len(chosen_global_indices))
-        train_sub_idx, test_sub_idx = next(sss.split(indices, y_int_all))
+
+        # Split 1: Separa o Teste (test_size) de um bloco temporário (treino + validação)
+        sss_test = StratifiedShuffleSplit(n_splits=1, test_size=test_size, random_state=int(random_state))
+        train_val_idx, test_sub_idx = next(sss_test.split(indices, y_int_all))
+
+        # Split 2: Divide o bloco temporário em Treino e Validação
+        # A proporção necessária dentro do bloco restante é calculada matematicamente:
+        relative_val_size = val_size / (1.0 - test_size)
+        sss_val = StratifiedShuffleSplit(n_splits=1, test_size=relative_val_size, random_state=int(random_state))
+        
+        y_int_train_val = y_int_all[train_val_idx]
+        train_idx_rel, val_idx_rel = next(sss_val.split(train_val_idx, y_int_train_val))
+
+        # Remapeando para os índices absolutos do array `indices`
+        train_sub_idx = train_val_idx[train_idx_rel]
+        val_sub_idx = train_val_idx[val_idx_rel]
+
+        # Convertendo para os identificadores globais
         train_global_idx = set(int(chosen_global_indices[i]) for i in train_sub_idx)
+        val_global_idx = set(int(chosen_global_indices[i]) for i in val_sub_idx)
         test_global_idx = set(int(chosen_global_indices[i]) for i in test_sub_idx)
 
-        logger and logger.info("Train samples: %d, Test samples: %d", len(train_sub_idx), len(test_sub_idx))
+        logger and logger.info("Strict 3-Way Split -> Train: %d, Val: %d, Test: %d samples", len(train_sub_idx), len(val_sub_idx), len(test_sub_idx))
 
         # build index -> label int mapping
         global_to_pos = {int(v): i for i, v in enumerate(chosen_global_indices)}
@@ -8358,7 +8431,11 @@ Notes:
             del global_to_pos
             del y_int_all
             del indices
+            del train_val_idx
+            del train_idx_rel
+            del val_idx_rel
             del train_sub_idx
+            del val_sub_idx
             del test_sub_idx
         except Exception:
             pass
@@ -8427,6 +8504,21 @@ Notes:
             seed=int(random_state),
             use_aux_inputs=use_aux_inputs,
         )
+        val_ds, val_prefetched_to_device = TrainModelService._build_tf_dataset_streaming_sog_cog(
+            csv_files=csv_files,
+            index_set=val_global_idx,
+            label_to_int=index_to_labelint,
+            aux_columns=aux_columns,
+            aux_col_lengths=aux_col_lengths,
+            aux_max=aux_max,
+            img_size=img_size,
+            preprocess_fn=None,
+            tf_preprocess_fn=tf_preprocess_fn,
+            batch_size=batch_size,
+            shuffle=False,
+            seed=int(random_state),
+            use_aux_inputs=use_aux_inputs,
+        )
         test_ds, test_prefetched_to_device = TrainModelService._build_tf_dataset_streaming_sog_cog(
             csv_files=csv_files,
             index_set=test_global_idx,
@@ -8444,6 +8536,7 @@ Notes:
         )
 
         train_processed_csv_path = None
+        val_processed_csv_path = None
         test_processed_csv_path = None
 
         if save_processed_dataset_csv:
@@ -8451,17 +8544,16 @@ Notes:
             os.makedirs(metadata_dir, exist_ok=True)
 
             train_processed_csv_path = os.path.join(metadata_dir, "train_processed_dataset.csv")
+            val_processed_csv_path = os.path.join(metadata_dir, "val_processed_dataset.csv")
             test_processed_csv_path = os.path.join(metadata_dir, "test_processed_dataset.csv")
 
             train_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, train_ds, train_processed_csv_path)
+            val_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, val_ds, val_processed_csv_path)
             test_written = TrainModelService._export_selected_rows_to_csv(save_processed_dataset_csv, test_ds, test_processed_csv_path)
 
             logger and logger.info(
-                "Exported processed datasets to CSV: train=%s rows -> %s | test=%s rows -> %s",
-                train_written,
-                train_processed_csv_path,
-                test_written,
-                test_processed_csv_path,
+                "Exported processed datasets to CSV: train=%s rows | val=%s rows | test=%s rows",
+                train_written, val_written, test_written,
             )
 
         # ---------------------------------------------------------------------
@@ -8560,7 +8652,7 @@ Notes:
                         x = tf.keras.layers.Dense(128, activation="relu", name="internal_head_dense")(y)
 
                     head_dense1 = tf.keras.layers.Dense(256, activation="relu", name="head_dense1")
-                    head_drop1 = tf.keras.layers.Dropout(0.2, name="head_drop1")
+                    head_drop1 = tf.keras.layers.Dropout(0.3, name="head_drop1")
                     head_dense2 = tf.keras.layers.Dense(64, activation="relu", name="head_dense2")
                     # head_drop2 = tf.keras.layers.Dropout(0.5, name="head_drop2")
                     x = head_dense1(x)
@@ -8775,6 +8867,7 @@ Notes:
                 # dataset device check
                 try:
                     observed_train_devices = TrainModelService._sample_dataset_devices(train_ds, n_samples=4)
+                    observed_val_devices = TrainModelService._sample_dataset_devices(val_ds, n_samples=2)
                     observed_test_devices = TrainModelService._sample_dataset_devices(test_ds, n_samples=2)
                     observed_train_devices_n = {str(d) for d in observed_train_devices}
                     observed_test_devices_n = {str(d) for d in observed_test_devices}
@@ -8818,6 +8911,8 @@ Notes:
                     if save_processed_dataset_csv:
                         if train_processed_csv_path and os.path.exists(train_processed_csv_path):
                             mlflow.log_artifact(train_processed_csv_path, artifact_path="metadata")
+                        if val_processed_csv_path and os.path.exists(val_processed_csv_path):
+                            mlflow.log_artifact(val_processed_csv_path, artifact_path="metadata")
                         if test_processed_csv_path and os.path.exists(test_processed_csv_path):
                             mlflow.log_artifact(test_processed_csv_path, artifact_path="metadata")
 
@@ -8833,7 +8928,7 @@ Notes:
                         history_phase1 = model.fit(
                             train_ds,
                             epochs=int(warmup_epochs),
-                            validation_data=test_ds,
+                            validation_data=val_ds,  # VAL_DS USADO AQUI
                             callbacks=cb,
                             verbose=1,
                         )
@@ -8909,7 +9004,7 @@ Notes:
                             history_phase2 = model.fit(
                                 train_ds,
                                 epochs=int(epochs),
-                                validation_data=test_ds,
+                                validation_data=val_ds,  # VAL_DS USADO AQUI
                                 callbacks=cb,
                                 verbose=1,
                             )
@@ -9021,7 +9116,7 @@ Notes:
                         for epoch_idx in range(int(warmup_epochs)):
                             logger and logger.info("Manual loop: warmup epoch %d/%d", epoch_idx + 1, warmup_epochs)
                             tr_loss, tr_acc, tr_steps = _run_epoch_manual(train_ds, training=True)
-                            val_loss, val_acc, val_steps = _run_epoch_manual(test_ds, training=False)
+                            val_loss, val_acc, val_steps = _run_epoch_manual(val_ds, training=False) # VAL_DS USADO AQUI
                             history_phase1["loss"].append(tr_loss)
                             history_phase1["sparse_categorical_accuracy"].append(tr_acc)
                             history_phase1["val_loss"].append(val_loss)
@@ -9080,7 +9175,7 @@ Notes:
                         for epoch_idx in range(int(epochs)):
                             logger and logger.info("Manual loop: fine-tune epoch %d/%d", epoch_idx + 1, epochs)
                             tr_loss, tr_acc, tr_steps = _run_epoch_manual(train_ds, training=True)
-                            val_loss, val_acc, val_steps = _run_epoch_manual(test_ds, training=False)
+                            val_loss, val_acc, val_steps = _run_epoch_manual(val_ds, training=False) # VAL_DS USADO AQUI
                             history_phase2["loss"].append(tr_loss)
                             history_phase2["sparse_categorical_accuracy"].append(tr_acc)
                             history_phase2["val_loss"].append(val_loss)
@@ -9117,7 +9212,7 @@ Notes:
                     else:
                         history = {}
 
-                    # evaluation
+                    # evaluation (TEST_DS ISOLADO E USADO APENAS AQUI)
                     try:
                         eval_res = model.evaluate(test_ds, verbose=1)
                     except Exception:
@@ -9149,7 +9244,7 @@ Notes:
                         except Exception:
                             eval_res = [None]
 
-                    # predictions/report
+                    # predictions/report (TEST_DS ISOLADO E USADO APENAS AQUI)
                     y_true = []
                     y_pred = []
                     try:
