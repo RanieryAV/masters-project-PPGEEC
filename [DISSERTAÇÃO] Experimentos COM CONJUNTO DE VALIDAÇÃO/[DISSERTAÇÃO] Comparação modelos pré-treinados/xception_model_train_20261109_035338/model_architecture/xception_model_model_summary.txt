@@ -1,0 +1,52 @@
+Model: "xception_model_full"
+__________________________________________________________________________________________________
+ Layer (type)                Output Shape                 Param #   Connected to                  
+==================================================================================================
+ image_input (InputLayer)    [(None, 120, 120, 3)]        0         []                            
+                                                                                                  
+ model_preprocess (Lambda)   (None, 120, 120, 3)          0         ['image_input[0][0]']         
+                                                                                                  
+ xception (Functional)       (None, 4, 4, 2048)           2086148   ['model_preprocess[0][0]']    
+                                                          0                                       
+                                                                                                  
+ xception_model_backbone_ga  (None, 2048)                 0         ['xception[0][0]']            
+ p (GlobalAveragePooling2D)                                                                       
+                                                                                                  
+ head_dense1 (Dense)         (None, 256)                  524544    ['xception_model_backbone_gap[
+                                                                    0][0]']                       
+                                                                                                  
+ aux_sog_array (InputLayer)  [(None, 1024)]               0         []                            
+                                                                                                  
+ aux_cog_array (InputLayer)  [(None, 1024)]               0         []                            
+                                                                                                  
+ aux_timestamp_array (Input  [(None, 1024)]               0         []                            
+ Layer)                                                                                           
+                                                                                                  
+ head_drop1 (Dropout)        (None, 256)                  0         ['head_dense1[0][0]']         
+                                                                                                  
+ aux_dense_sog_array (Dense  (None, 128)                  131200    ['aux_sog_array[0][0]']       
+ )                                                                                                
+                                                                                                  
+ aux_dense_cog_array (Dense  (None, 128)                  131200    ['aux_cog_array[0][0]']       
+ )                                                                                                
+                                                                                                  
+ aux_dense_timestamp_array   (None, 128)                  131200    ['aux_timestamp_array[0][0]'] 
+ (Dense)                                                                                          
+                                                                                                  
+ head_concat (Concatenate)   (None, 640)                  0         ['head_drop1[0][0]',          
+                                                                     'aux_dense_sog_array[0][0]', 
+                                                                     'aux_dense_cog_array[0][0]', 
+                                                                     'aux_dense_timestamp_array[0]
+                                                                    [0]']                         
+                                                                                                  
+ head_dense2 (Dense)         (None, 128)                  82048     ['head_concat[0][0]']         
+                                                                                                  
+ head_drop2 (Dropout)        (None, 128)                  0         ['head_dense2[0][0]']         
+                                                                                                  
+ predictions (Dense)         (None, 4)                    516       ['head_drop2[0][0]']          
+                                                                                                  
+==================================================================================================
+Total params: 21862188 (83.40 MB)
+Trainable params: 21807660 (83.19 MB)
+Non-trainable params: 54528 (213.00 KB)
+__________________________________________________________________________________________________

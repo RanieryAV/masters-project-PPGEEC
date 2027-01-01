@@ -9,28 +9,47 @@ from ..services.training_service import TrainModelService
 import tensorflow as tf
 
 models_dict = {
-    'mobileNet_model': tf.keras.applications.MobileNet(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'mobileNetV2_model': tf.keras.applications.MobileNetV2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'mobileNetV3Small_model': tf.keras.applications.MobileNetV3Small(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'mobileNetV3Large_model': tf.keras.applications.MobileNetV3Large(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'efficientNetB0_model': tf.keras.applications.EfficientNetB0(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'mobileNet_model': tf.keras.applications.MobileNet(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'mobileNetV2_model': tf.keras.applications.MobileNetV2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'mobileNetV3Small_model': tf.keras.applications.MobileNetV3Small(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'mobileNetV3Large_model': tf.keras.applications.MobileNetV3Large(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'efficientNetB0_model': tf.keras.applications.EfficientNetB0(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'efficientNetB1_model': tf.keras.applications.EfficientNetB1(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
     #'denseNet121_model': tf.keras.applications.DenseNet121(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'xception_model': tf.keras.applications.Xception(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    'vgg16_model': tf.keras.applications.VGG16(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    #'resNet152V2_model': tf.keras.applications.ResNet152V2(input_shape=(120, 120, 3), include_top=False, weights='imagenet')
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'xception_model': tf.keras.applications.Xception(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #'vgg16_model': tf.keras.applications.VGG16(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'resNet152V2_model': tf.keras.applications.ResNet152V2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
     # More model options for quick testing
     # 'resNet50_model': tf.keras.applications.ResNet50(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
     # 'inceptionV3_model': tf.keras.applications.InceptionV3(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
     # 'resNet101_model': tf.keras.applications.ResNet101(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'resNet152_model': tf.keras.applications.ResNet152(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'resNet152_model': tf.keras.applications.ResNet152(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
     # 'resNet50V2_model': tf.keras.applications.ResNet50V2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
     # 'resNet101V2_model': tf.keras.applications.ResNet101V2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
     # 'inceptionResNetV2_model': tf.keras.applications.InceptionResNetV2(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'vgg19_model': tf.keras.applications.VGG19(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'denseNet169_model': tf.keras.applications.DenseNet169(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'denseNet201_model': tf.keras.applications.DenseNet201(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'nasNetLarge_model': tf.keras.applications.NASNetLarge(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
-    # 'nasNetMobile_model': tf.keras.applications.NASNetMobile(input_shape=(120, 120, 3), include_top=False, weights='imagenet')
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'vgg19_model': tf.keras.applications.VGG19(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    'denseNet169_model': tf.keras.applications.DenseNet169(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #'denseNet201_model': tf.keras.applications.DenseNet201(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #'nasNetLarge_model': tf.keras.applications.NASNetLarge(input_shape=(120, 120, 3), include_top=False, weights='imagenet'),
+    #-------------------------------------------------------------------------------------------------------------------------------------
+    #IN USE (COMMENTED TO SPEED UP TRAINING)
+    #'nasNetMobile_model': tf.keras.applications.NASNetMobile(input_shape=(120, 120, 3), include_top=False, weights='imagenet')
+    #-------------------------------------------------------------------------------------------------------------------------------------
 }
 
 training_bp = Blueprint('model_controller', __name__, url_prefix='/models')
@@ -416,4 +435,94 @@ def train_all_behavior_types_image_models_controller():
 
     except Exception as e:
         logging.exception("Exception occurred in controller /train_all_behavior_types_image_models")
+        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+
+@training_bp.route('/train_all_behavior_types_image_models_from_csv_3_aux_heads', methods=['POST'])
+@swag_from(path.join(path.dirname(__file__), '../docs/train_all_behavior_types_image_models_from_csv_3_aux_heads.yml'))
+def train_all_behavior_types_image_models_from_csv_controller_3_aux_heads():
+    try:
+        logging.info("Endpoint /train_all_behavior_types_image_models_from_csv_3_aux_heads called")
+        data_request = request.get_json() or {}
+
+        epochs = data_request.get('epochs', 12)
+        per_label_n = data_request.get('per_label_n', None)
+        warmup_epochs = data_request.get('warmup_epochs', 3)
+        batch_size = data_request.get('batch_size', 24)
+        patience = data_request.get('patience', 3)
+        optimizer_name = data_request.get('optimizer_name', 'adam')
+        test_size = data_request.get('test_size', 0.2)
+
+        # Only allow these user-settable parameters
+        if per_label_n <= 100:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_100_rows_per_class")
+        elif per_label_n > 100 and per_label_n <= 200:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_200_rows_per_class")
+        elif per_label_n > 200 and per_label_n <= 320:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_320_rows_per_class")
+
+        # If you want to restrict allowed labels you can pass them here; by default TrainModelService will use the full set
+        with current_app.app_context():
+            result = TrainModelService.train_all_behavior_types_image_models_from_csv_separate_3_aux_heads(
+                dataset_dir=dataset_dir,
+                models_dict=models_dict,
+                per_label_n=per_label_n,
+                epochs=epochs,
+                batch_size=batch_size,
+                warmup_epochs=warmup_epochs,
+                optimizer_name=optimizer_name,
+                patience=patience
+            )
+
+            safe_result = TrainModelService.make_json_safe(result)
+
+        logging.info("Training result: %s", safe_result)
+        return jsonify({"message": "Image models trained and logged in MLflow", "details": safe_result}), 200
+
+    except Exception as e:
+        logging.exception("Exception occurred in controller /train_all_behavior_types_image_models_from_csv_3_aux_heads")
+        return jsonify({"error": "Internal Server Error", "details": str(e)}), 500
+    
+@training_bp.route('/train_all_behavior_types_image_models_from_csv_2_aux_heads', methods=['POST'])
+@swag_from(path.join(path.dirname(__file__), '../docs/train_all_behavior_types_image_models_from_csv_2_aux_heads.yml'))
+def train_all_behavior_types_image_models_from_csv_controller_2_aux_heads():
+    try:
+        logging.info("Endpoint /train_all_behavior_types_image_models_from_csv_2_aux_heads called")
+        data_request = request.get_json() or {}
+
+        epochs = data_request.get('epochs', 12)
+        per_label_n = data_request.get('per_label_n', None)
+        warmup_epochs = data_request.get('warmup_epochs', 3)
+        batch_size = data_request.get('batch_size', 24)
+        patience = data_request.get('patience', 3)
+        optimizer_name = data_request.get('optimizer_name', 'adam')
+        test_size = data_request.get('test_size', 0.2)
+
+        # Only allow these user-settable parameters
+        if per_label_n <= 100:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_100_rows_per_class")
+        elif per_label_n > 100 and per_label_n <= 200:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_200_rows_per_class")
+        elif per_label_n > 200 and per_label_n <= 320:
+            dataset_dir = data_request.get('dataset_dir', "/app/processed_output/csv_image_trajectory_and_cog_sog_timestamp_arrays_dataset_for_over_coast_speed_events_320_rows_per_class")
+
+        # If you want to restrict allowed labels you can pass them here; by default TrainModelService will use the full set
+        with current_app.app_context():
+            result = TrainModelService.train_all_behavior_types_image_models_from_csv_separate_2_aux_heads(
+                dataset_dir=dataset_dir,
+                models_dict=models_dict,
+                per_label_n=per_label_n,
+                epochs=epochs,
+                batch_size=batch_size,
+                warmup_epochs=warmup_epochs,
+                optimizer_name=optimizer_name,
+                patience=patience
+            )
+
+            safe_result = TrainModelService.make_json_safe(result)
+
+        logging.info("Training result: %s", safe_result)
+        return jsonify({"message": "Image models trained and logged in MLflow", "details": safe_result}), 200
+
+    except Exception as e:
+        logging.exception("Exception occurred in controller /train_all_behavior_types_image_models_from_csv_2_aux_heads")
         return jsonify({"error": "Internal Server Error", "details": str(e)}), 500

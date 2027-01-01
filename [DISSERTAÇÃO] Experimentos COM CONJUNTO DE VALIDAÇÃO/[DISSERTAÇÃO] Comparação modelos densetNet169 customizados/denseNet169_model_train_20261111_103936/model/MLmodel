@@ -1,0 +1,36 @@
+artifact_path: model
+flavors:
+  python_function:
+    artifacts:
+      input_keys_file:
+        path: artifacts/input_keys.json
+        uri: /tmp/denseNet169_model_mlflow_model_dsl0vye_/input_keys.json
+      saved_model_dir:
+        path: artifacts/model
+        uri: /tmp/denseNet169_model_mlflow_model_dsl0vye_/data/model
+    cloudpickle_version: 3.1.2
+    code: null
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.11.0
+    streamable: false
+mlflow_version: 2.14.2
+model_size_bytes: 175271101
+model_uuid: 5e9fc235ee724680aa34668188c79baa
+run_id: 357eb068dc814cb8b6e0eabdfcdfd054
+saved_input_example_info:
+  artifact_path: input_example.json
+  format: tf-serving
+  type: ndarray
+signature:
+  inputs: '[{"name": "image_input", "type": "tensor", "tensor-spec": {"dtype": "float32",
+    "shape": [-1, 120, 120, 3]}}, {"name": "sog_cog_matrix_input", "type": "tensor",
+    "tensor-spec": {"dtype": "float32", "shape": [-1, 256, 256, 1]}}, {"name": "timestamp_input",
+    "type": "tensor", "tensor-spec": {"dtype": "float32", "shape": [-1, 256]}}]'
+  outputs: '[{"name": "predictions/Softmax", "type": "tensor", "tensor-spec": {"dtype":
+    "float32", "shape": [-1, 4]}}]'
+  params: null
+utc_time_created: '2026-11-11 17:58:31.485885'

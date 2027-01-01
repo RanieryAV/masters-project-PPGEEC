@@ -21,6 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libssl-dev \
     libffi-dev \
     openjdk-21-jdk \
+    graphviz \
     cuda-nvcc-11-8 && \
     rm -rf /var/lib/apt/lists/*
 
@@ -28,14 +29,20 @@ RUN ln -sf /usr/bin/python3.11 /usr/bin/python3
 RUN ln -sf /usr/bin/pip3 /usr/bin/pip
 
 # ----------------------------
-# CUDA environment variables
+# Graphviz & CUDA environment variables
 # ----------------------------
-ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+ENV PATH="/usr/bin/graphviz:${PATH}"
+ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu/graphviz:$LD_LIBRARY_PATH
 ENV CUDA_HOME=/usr/local/cuda
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
 ENV TF_FORCE_GPU_ALLOW_GROWTH=true
 ENV XLA_FLAGS=--xla_gpu_cuda_data_dir=/usr/local/cuda
+ENV TF_GPU_ALLOCATOR=cuda_malloc_async
+# ****************DEBUG ONLY************************
+# Force CPU training for TensorFlow to avoid potential GPU memory issues in a containerized environment
+ENV CUDA_VISIBLE_DEVICES=""
+# ****************DEBUG ONLY************************
 
 WORKDIR /app
 
